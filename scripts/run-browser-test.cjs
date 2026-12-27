@@ -5,9 +5,9 @@ const { spawn, spawnSync } = require("child_process");
 const { createServer } = require("net");
 const { pathToFileURL } = require("url");
 
-const [relativeTestPath, statusName, budgetArg = "30000"] = process.argv.slice(2);
+const [relativeTestPath, statusName, budgetArg = "30000", reportPath] = process.argv.slice(2);
 if (!relativeTestPath || !statusName) {
-  console.error("Usage: node scripts/run-browser-test.cjs <html-path> <status-name> [test-budget-ms]");
+  console.error("Usage: node scripts/run-browser-test.cjs <html-path> <status-name> [test-budget-ms] [report-path]");
   process.exit(2);
 }
 
@@ -297,6 +297,7 @@ async function main() {
 
     const elapsedMs = Date.now() - startedAt;
     if (state.status === "pass") {
+      if (reportPath) fs.writeFileSync(reportPath, state.report, "utf8");
       const detail = state.progress ? `, ${state.progress} checks` : "";
       console.log(`[ok] ${relativeTestPath} passed (${elapsedMs} ms${detail})`);
       return;

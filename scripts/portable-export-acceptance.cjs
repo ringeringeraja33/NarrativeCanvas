@@ -3,7 +3,6 @@ const crypto = require("crypto");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { pathToFileURL } = require("url");
 
 const projectRoot = path.resolve(__dirname, "..");
 const defaultFixture = path.join(projectRoot, "tests", "fixtures", "state-runtime-key-play.ncanvas");
@@ -100,7 +99,6 @@ async function main() {
     console.log(`[info] chrome: ${chromePath}`);
 
     const exported = await exportFixtureWithChrome({
-      outputDir,
       scratchDir,
       fixturePath,
       storySourcePath,
@@ -225,7 +223,7 @@ Other:
   --output-dir path                       Write exported artifacts to a fixed empty directory
   --report path                           Write a Markdown acceptance report
   --summary path                          Write a JSON acceptance summary
-  --timeout ms                            Chrome export and virtual-time timeout, default 45000
+  --timeout ms                            Chrome export timeout, default 45000
   --help                                  Show this help`);
 }
 
@@ -932,7 +930,7 @@ function formatLocalPath(filePath) {
   return path.relative(process.cwd(), filePath) || ".";
 }
 
-async function exportFixtureWithChrome({ outputDir, scratchDir, fixturePath, storySourcePath, layoutSourcePath, stateSourcePath, sourceMode, timeoutMs }) {
+function exportFixtureWithChrome({ scratchDir, fixturePath, storySourcePath, layoutSourcePath, stateSourcePath, sourceMode, timeoutMs }) {
   const runnerPath = path.join(scratchDir, "portable-export-runner.html");
   fs.writeFileSync(runnerPath, buildRunnerHtml({
     html: fs.readFileSync(path.join(projectRoot, "index.html"), "utf8"),
@@ -945,108 +943,22 @@ async function exportFixtureWithChrome({ outputDir, scratchDir, fixturePath, sto
     sourceMode
   }), "utf8");
 
-  const chromeProfileDir = path.join(scratchDir, "chrome-profile");
-  const attemptTimeoutMs = Math.max(30000, Math.ceil(timeoutMs / 2));
-  const chromeArgs = [
-    "--headless=new",
-    "--disable-gpu",
-    "--disable-dev-shm-usage",
-    "--disable-background-networking",
-    "--disable-component-update",
-    "--no-first-run",
-    "--no-default-browser-check",
-    "--disable-extensions",
-    "--no-sandbox",
-    "--allow-file-access-from-files",
-    `--user-data-dir=${chromeProfileDir}`,
-    `--virtual-time-budget=${getChromeVirtualTimeBudget(attemptTimeoutMs)}`,
-    "--dump-dom",
-    pathToFileURL(runnerPath).href
-  ];
-  let run = await spawnWithTimeout(chromePath, chromeArgs, { timeoutMs: attemptTimeoutMs, workDir: scratchDir });
-  if (run.timedOut && !run.stdout.includes('data-export-status="pass"') && !run.stdout.includes('data-export-status="fail"')) {
-    console.warn("[retry] Chromium timed out before producing DOM output; retrying with a fresh profile.");
-    fs.rmSync(chromeProfileDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
-    run = await spawnWithTimeout(chromePath, chromeArgs, { timeoutMs: attemptTimeoutMs, workDir: scratchDir });
-  }
-  if (!run.stdout) {
-    throw new Error(`Chrome produced no DOM output.${run.stderr ? `\n${run.stderr}` : ""}`);
-  }
-  const match = run.stdout.match(/<pre id="export-output">([\s\S]*?)<\/pre>/);
-  if (!match) {
-    fs.writeFileSync(path.join(scratchDir, "portable-export-runner-dom.html"), run.stdout, "utf8");
-    throw new Error(`Export runner did not produce an output block.${run.stderr ? `\n${run.stderr}` : ""}`);
-  }
-  const outputText = decodeHtml(match[1]);
-  let result;
-  try {
-    result = JSON.parse(outputText);
-  } catch (error) {
-    fs.writeFileSync(path.join(scratchDir, "portable-export-runner-dom.html"), run.stdout, "utf8");
-    throw new Error(`Export runner output was not JSON (${JSON.stringify(outputText.slice(0, 80))}). The page may not have finished before Chrome returned DOM output.`);
-  }
+  const reportPath = path.join(scratchDir, "export-report.json");
+  const run = childProcess.spawnSync(process.execPath, [
+    path.join(__dirname, "run-browser-test.cjs"),
+    runnerPath, "export", String(timeoutMs), reportPath
+  ], {
+    cwd: projectRoot,
+    env: { ...process.env, BROWSER_PATH: chromePath },
+    stdio: "inherit",
+    windowsHide: true
+  });
+  if (run.error) throw run.error;
+  if (run.status !== 0) throw new Error("Export browser test did not finish successfully.");
+  const result = JSON.parse(fs.readFileSync(reportPath, "utf8"));
   if (result.status !== "pass") throw new Error(result.error || "Export runner failed.");
-  console.log(`[ok] exported ${result.exported.length} files from ${sourceMode === "story" ? "story source" : "fixture"}`);
+  console.log("[ok] exported " + result.exported.length + " files from " + (sourceMode === "story" ? "story source" : "fixture"));
   return result.exported;
-}
-
-function getChromeVirtualTimeBudget(timeoutMs) {
-  const normalized = Number(timeoutMs || 0);
-  if (!Number.isFinite(normalized) || normalized <= 0) return 25000;
-  return Math.max(25000, Math.min(Math.floor(normalized), 120000));
-}
-
-async function spawnWithTimeout(command, commandArgs, { timeoutMs, workDir }) {
-  const stdoutPath = path.join(workDir, "chrome-output.html");
-  const stderrPath = path.join(workDir, "chrome-output.log");
-  const stdoutFd = fs.openSync(stdoutPath, "w");
-  const stderrFd = fs.openSync(stderrPath, "w");
-  let child = null;
-  let spawnError = null;
-  let timedOut = false;
-  try {
-    child = childProcess.spawn(command, commandArgs, {
-      cwd: projectRoot,
-      detached: process.platform !== "win32",
-      stdio: ["ignore", stdoutFd, stderrFd],
-      windowsHide: true
-    });
-    child.once("error", (error) => {
-      spawnError = error;
-    });
-    const deadline = Date.now() + timeoutMs;
-    while (Date.now() < deadline) {
-      await new Promise((resolve) => setTimeout(resolve, 250));
-      const stdout = fs.existsSync(stdoutPath) ? fs.readFileSync(stdoutPath, "utf8") : "";
-      if (stdout.includes('data-export-status="pass"') || stdout.includes('data-export-status="fail"') || child.exitCode != null || spawnError) break;
-    }
-    timedOut = child.exitCode == null && !spawnError;
-    stopProcessTree(child);
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    if (spawnError) throw spawnError;
-    return {
-      stdout: fs.existsSync(stdoutPath) ? fs.readFileSync(stdoutPath, "utf8") : "",
-      stderr: fs.existsSync(stderrPath) ? fs.readFileSync(stderrPath, "utf8") : "",
-      timedOut
-    };
-  } finally {
-    stopProcessTree(child);
-    fs.closeSync(stdoutFd);
-    fs.closeSync(stderrFd);
-  }
-}
-
-function stopProcessTree(child) {
-  if (!child) return;
-  if (process.platform === "win32") {
-    childProcess.spawnSync("taskkill", ["/pid", String(child.pid), "/t", "/f"], { stdio: "ignore", windowsHide: true });
-    return;
-  }
-  try {
-    process.kill(-child.pid, "SIGTERM");
-  } catch {
-    if (child.exitCode == null) child.kill("SIGTERM");
-  }
 }
 
 function writeExportedFiles(outputDir, exported) {
@@ -1062,7 +974,7 @@ function buildRunnerHtml({ html, css, appJs, fixtureText, storyText, layoutText,
   return `<!doctype html>
 <html lang="en">
   <head><meta charset="utf-8"><title>Narrative Canvas Portable Export Runner</title></head>
-  <body data-export-status="running"><pre id="export-output">running</pre>
+  <body data-export-status="running"><pre id="export-report">running</pre>
     <script>
       const html = ${toInlineScriptLiteral(html)};
       const css = ${toInlineScriptLiteral(css)};
@@ -1073,7 +985,7 @@ function buildRunnerHtml({ html, css, appJs, fixtureText, storyText, layoutText,
       const stateText = ${toInlineScriptLiteral(stateText)};
       const sourceMode = ${toInlineScriptLiteral(sourceMode)};
       const actions = ["export-story-md", "export-story-layout", "export-state-schema", "export-profile", "export-runtime-json", "export-yarn", "export-ink", "export-twee"];
-      const output = document.querySelector("#export-output");
+      const output = document.querySelector("#export-report");
       function extractBodyHtml(html) {
         const match = html.match(/<body[^>]*>([\\s\\S]*?)<\\/body>/i);
         return match ? match[1].replace(/<script[\\s\\S]*?<\\/script>/gi, "") : html;
@@ -1197,15 +1109,6 @@ function buildRunnerHtml({ html, css, appJs, fixtureText, storyText, layoutText,
 
 function toInlineScriptLiteral(value) {
   return JSON.stringify(String(value || "")).replace(/</g, "\\u003c");
-}
-
-function decodeHtml(value) {
-  return String(value)
-    .replace(/&quot;/g, "\"")
-    .replace(/&#39;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&");
 }
 
 function validateJsonSchemaSubset(value, schema, location = "$", root = schema) {
