@@ -2,7 +2,7 @@
 
 [![Verify plugin artifacts](https://github.com/ringeringeraja33/NarrativeCanvas/actions/workflows/plugin-artifacts.yml/badge.svg?branch=main)](https://github.com/ringeringeraja33/NarrativeCanvas/actions/workflows/plugin-artifacts.yml?query=branch%3Amain)
 
-Latest release: [1.4.1](https://github.com/ringeringeraja33/NarrativeCanvas/releases/tag/1.4.1) · [Release notes](RELEASE_NOTES.md) · [All releases](https://github.com/ringeringeraja33/NarrativeCanvas/releases)
+Latest release: [1.4.2](https://github.com/ringeringeraja33/NarrativeCanvas/releases/tag/1.4.2) · [Release notes](RELEASE_NOTES.md) · [All releases](https://github.com/ringeringeraja33/NarrativeCanvas/releases)
 
 Obsidian Community Plugins: [Narrative Canvas](https://community.obsidian.md/plugins/narrative-canvas)
 
@@ -16,7 +16,7 @@ It is intended for structure planning, branch validation, pitch preparation, and
 
 The interface supports both English and Chinese. The web app has an `EN / 中` floating language switch, and the Obsidian plugin has a `Language` setting that can follow Obsidian’s language.
 
-Multi-line node text fields have an expand button that opens a large centered editor. Its formatting toolbar supports bold, italic, strikethrough, inline code, highlight, links, H1/H2/H3, quotes, bullet, numbered and task lists, code blocks, and dividers. Spell-check underlines are off by default; the Obsidian plugin has a `Spell check` setting to turn them on.
+Multi-line node text fields have an expand button that opens a large centered editor. Its formatting toolbar supports bold, italic, underline, strikethrough, inline code, highlight, links, H1/H2/H3, quotes, bullet, numbered and task lists, code blocks, and dividers. Spell-check underlines are off by default; the Obsidian plugin has a `Spell check` setting to turn them on.
 
 ![Narrative Canvas main canvas](assets/screenshots/main-canvas.png)
 
@@ -32,7 +32,7 @@ Multi-line node text fields have an expand button that opens a large centered ed
 - `Reload`: discards unsaved changes and reloads the last saved source. In the web app, this reads browser storage; in Obsidian, it rereads the active `.ncanvas` file.
 - `Clear storage`: web app only. Removes the browser-stored project and opens an empty project.
 
-Newer integration paths have different maturity levels. Canvas authoring, local `.ncanvas` save/load, and Play preview are the established core. Portable text round-trips, AI-assisted edits, managed Library Markdown synchronization, vision boards, and external shared-file protection are still evolving. Keep backups and inspect generated exports or conflict copies before replacing source material. Very large PNG exports can consume substantial memory.
+Canvas authoring, local `.ncanvas` save/load, and Play preview are the established core. Portable text round-trips, AI-assisted edits, managed Library Markdown synchronization, vision boards, and external shared-file protection are still evolving. Keep backups and inspect generated exports or conflict copies before replacing source material. Very large PNG exports can consume substantial memory.
 
 ### Web App
 
@@ -52,7 +52,7 @@ For manual installation, copy the latest released plugin files into:
 .obsidian/plugins/narrative-canvas/
 ```
 
-Then reload Obsidian and enable `Narrative Canvas` under Community plugins.
+Copy `main.js`, `manifest.json`, and `styles.css` from the release into that directory. Then reload Obsidian and enable `Narrative Canvas` under Community plugins.
 
 Plugin settings:
 
@@ -63,8 +63,10 @@ Plugin settings:
 - `Content font` selects the font used by Play and narrative text; `Spell check` controls browser spelling underlines.
 - `Project backups` are disabled by default. Turn on `Enable automatic backups`, then choose a 12- or 24-hour interval; retention defaults to 20 snapshots. A project such as `Project/Story.ncanvas` stores backups as `Project/Backups/Story-<timestamp>.ncanvas.backup`. Manual backup and restore remain available while automatic backups are off.
 - `External project change protection` watches the open `.ncanvas` file. Clean projects reload external changes automatically. If local edits are pending, auto-save pauses and a manual save writes the local version to the project's `Conflicts` folder.
-- The `AI` section accepts a generic OpenAI-compatible chat-completions endpoint, API key, and model. No provider preset is required.
+- The `AI` section accepts a generic OpenAI-compatible chat-completions endpoint, API key, and model. No provider preset is required. For Gemini, enter the full endpoint `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`, your Google AI Studio API key, and a supported model ID from your account. Follow [Google’s compatibility guide](https://ai.google.dev/gemini-api/docs/openai) for model availability.
 - `Current project` shows the path that the ribbon button will open next, with a clear action.
+
+For a shared vault, take turns editing the project file and use external change protection to preserve conflicting local edits. Follow [the live collaboration request](https://github.com/ringeringeraja33/NarrativeCanvas/issues/16) for discussion of simultaneous editing.
 
 The ribbon button adapts to the vault: with several `.ncanvas` projects it opens a project picker, with exactly one it opens that project directly, and with none it creates a new default project.
 
@@ -146,7 +148,7 @@ Beyond the four built-in categories, the `+` button beside the category tabs cre
 
 Entries can carry an **icon** image, shown on overview covers, the detail header, and the cast chips on canvas nodes. Overview covers pick, in order: the icon, a scaled snapshot of the entry's canvas board, the preview-image board layout, or a category placeholder.
 
-In the plugin, `Create board` turns an entry's images and linked files into a real Obsidian `.canvas` board: the file is embedded at the end of the entry's note, previewed read-only in the detail page (click to open; it refreshes when the `.canvas` changes), and `Detach board` reverts to the image/file sections. In the focused vision board, images can be dragged, resized from the corner grip, and layered via the right-click menu. Icons, linked vault files, and canvas boards are Obsidian-only; the standalone web app keeps the categories, fields, tags, and preview images.
+In the plugin, `Create board` turns an entry's images and linked files into a real Obsidian `.canvas` board: the file is embedded at the end of the entry's note, previewed read-only in the detail page (click to open; it refreshes when the `.canvas` changes), and `Detach board` reverts to the image/file sections. Use the expand icon in the preview-image board to open the focused vision board. In the focused vision board, images can be dragged, resized from the corner grip, and layered via the right-click menu. Icons, linked vault files, and canvas boards are Obsidian-only; the standalone web app keeps the categories, fields, tags, and preview images.
 
 Type `@` in node text to search every library category. Selecting a suggestion creates an explicit ID-based reference, while the visible text remains readable. Category labels disambiguate names shared by different entries. Library entries show their node backlinks in story order.
 
@@ -195,7 +197,7 @@ Runtime state keys are flat names by default. For values shared across requireme
 
 Condition fields use a safe JavaScript expression subset: comparisons, `&&`, `||`, `!`, parentheses, quoted strings, numbers, booleans, dotted state paths, and `.includes(...)`. Arbitrary JavaScript is not executed. Expressions outside this subset stay in Runtime JSON with an export warning; Yarn, Ink, and Twee receive a parseable `false` guard for that branch.
 
-Node effects also accept `if <condition> then <assignment> else <assignment>`. The assignment value may reference another state variable. Timed Choice nodes can count down to a selected fallback option; Play, Runtime JSON, Yarn, Ink, and Twee preserve the supported behavior.
+Node effects also accept `if <condition> then <assignment> else <assignment>`. The assignment value may reference another state variable. When multiple outgoing links are eligible in Play, a regular node shows separate branch buttons. Use a Choice node for option-specific requirements, effects, and a timer. Timed Choice nodes can count down to a selected fallback option; Play, Runtime JSON, Yarn, Ink, and Twee preserve the supported behavior.
 
 Projects saved in older versions continue to load through normalization: legacy `choices[]`, `choiceIndex` links, missing `actions`, old custom node types, Events Sheet columns, Frame / Jump data, legacy `ports`, and dotted state keys are preserved or migrated. Legacy `choices[]` receive stable IDs (`opt_1`, `opt_2`, ...), so older branches keep order and sidecar output remains aligned after save.
 

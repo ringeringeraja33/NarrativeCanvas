@@ -1554,6 +1554,7 @@ const uiTranslations = {
     "On choose": "选择时",
     "Selected choice": "选择选项",
     "Choice effect": "选项效果",
+    "Underline": "下划线",
     "Timed choice": "限时选择",
     "Enable timer": "启用倒计时",
     "Seconds": "秒数",
@@ -11333,7 +11334,7 @@ function updateExpandEditorToolbarFormat(value) {
   if (!toolbar) return;
   toolbar.dataset.richTextFormat = format;
   const labels = {
-    bold: "Bold", italic: "Italic", strike: "Strikethrough", code: "Inline code",
+    bold: "Bold", italic: "Italic", underline: "Underline", strike: "Strikethrough", code: "Inline code",
     highlight: "Highlight", link: "Link", h1: "Heading 1", h2: "Heading 2", h3: "Heading 3",
     quote: "Quote", list: "Bullet list", ordered: "Numbered list", task: "Task list",
     codeblock: "Code block", divider: "Divider"
@@ -11368,7 +11369,7 @@ function updateExpandEditorToolbarFormat(value) {
   toolbar.querySelectorAll("[data-action='expand-editor-format']").forEach((button) => {
     const action = button.dataset.format;
     const label = t(labels[action] || action);
-    const hint = hints[format]?.[action] || "";
+    const hint = hints[format]?.[action] || (action === "underline" ? getRichTextInlineSyntax(format, action)?.[0] : "");
     button.title = hint ? `${label} · ${hint}` : label;
     button.setAttribute("aria-label", label);
     button.dataset.richTextFormat = format;
@@ -11385,26 +11386,31 @@ function getRichTextInlineSyntax(format, action, color = "") {
   const safeColor = normalizeRichTextColor(color, action === "highlight" ? "#ffd43b" : "#e6e6e6");
   const syntax = {
     markdown: {
+      underline: ["<u>","</u>"],
       bold: ["**", "**"], italic: ["*", "*"], strike: ["~~", "~~"], code: ["`", "`"],
       highlight: ["==", "=="], textColor: [`{color:${safeColor}}`, "{/color}"],
       highlightColor: [`{highlight:${safeColor}}`, "{/highlight}"]
     },
     html: {
+      underline: ["<u>","</u>"],
       bold: ["<strong>", "</strong>"], italic: ["<em>", "</em>"], strike: ["<s>", "</s>"], code: ["<code>", "</code>"],
       highlight: ["<mark>", "</mark>"], textColor: [`<span style="color:${safeColor}">`, "</span>"],
       highlightColor: [`<mark style="background-color:${safeColor}">`, "</mark>"]
     },
     unity: {
+      underline: ["<u>","</u>"],
       bold: ["<b>", "</b>"], italic: ["<i>", "</i>"], strike: ["<s>", "</s>"], code: ['<style="NCCode">', "</style>"],
       highlight: ["<mark=#ffff0080>", "</mark>"], textColor: [`<color=${safeColor}>`, "</color>"],
       highlightColor: [`<mark=${safeColor}80>`, "</mark>"]
     },
     bbcode: {
+      underline: ["[u]","[/u]"],
       bold: ["[b]", "[/b]"], italic: ["[i]", "[/i]"], strike: ["[s]", "[/s]"], code: ["[code]", "[/code]"],
       highlight: ["[bgcolor=#ffd43b]", "[/bgcolor]"], textColor: [`[color=${safeColor}]`, "[/color]"],
       highlightColor: [`[bgcolor=${safeColor}]`, "[/bgcolor]"]
     },
     unreal: {
+      underline: ["<NCUnderline>","</>"],
       bold: ["<NCBold>", "</>"], italic: ["<NCItalic>", "</>"], strike: ["<NCStrike>", "</>"], code: ["<NCCode>", "</>"],
       highlight: ["<NCHighlight>", "</>"], textColor: [`<NCColor value="${safeColor}">`, "</>"],
       highlightColor: [`<NCHighlight value="${safeColor}">`, "</>"]
@@ -24265,6 +24271,7 @@ function buildUnrealConversationDocument(document) {
       NCBold: "bold",
       NCItalic: "italic",
       NCStrike: "strikethrough",
+      NCUnderline: "underline",
       NCCode: "inline-code",
       NCCodeBlock: "code-block",
       NCHighlight: "highlight",
@@ -28291,6 +28298,7 @@ function renderNarrativeMarkdown(text) {
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[^*])\*([^*]+)\*/g, "$1<em>$2</em>")
+    .replace(/&lt;u&gt;(.+?)&lt;\/u&gt;/gi, "<u>$1</u>")
     .replace(/~~([^~]+)~~/g, "<del>$1</del>")
     .replace(/==([^=]+)==/g, "<mark>$1</mark>")
     .replace(/\{color:(#[0-9a-f]{6})\}(.+?)\{\/color\}/gi, '<span style="color:$1">$2</span>')
@@ -28374,6 +28382,7 @@ function sanitizeNarrativeHtml(source) {
     }
     if (tag === "b" || tag === "strong") return `<strong>${children}</strong>`;
     if (tag === "i" || tag === "em") return `<em>${children}</em>`;
+    if (tag === "u") return "<u>" + children + "</u>";
     if (tag === "s" || tag === "strike" || tag === "del") return `<del>${children}</del>`;
     if (tag === "code") return `<code>${children}</code>`;
     if (tag === "pre") return `<pre>${children}</pre>`;
@@ -28452,6 +28461,7 @@ function renderNarrativeBbcode(text) {
   replacePaired(/\[bgcolor=(#[0-9a-f]{6})\]([\s\S]*?)\[\/bgcolor\]/gi, '<mark data-nc-highlight="$1">$2</mark>');
   replacePaired(/\[b\]([\s\S]*?)\[\/b\]/gi, "<strong>$1</strong>");
   replacePaired(/\[i\]([\s\S]*?)\[\/i\]/gi, "<em>$1</em>");
+  replacePaired(/\[u\]([\s\S]*?)\[\/u\]/gi, "<u>$1</u>");
   replacePaired(/\[s\]([\s\S]*?)\[\/s\]/gi, "<del>$1</del>");
   replacePaired(/\[li\]([\s\S]*?)\[\/li\]/gi, "<li>$1</li>");
   replacePaired(/\[ul\]([\s\S]*?)\[\/ul\]/gi, "<ul>$1</ul>");
@@ -28501,6 +28511,7 @@ function renderNarrativeUnreal(text) {
     if (tag === "root") return children;
     if (tag === "ncbold") return `<strong>${children}</strong>`;
     if (tag === "ncitalic") return `<em>${children}</em>`;
+    if (tag === "ncunderline") return "<u>" + children + "</u>";
     if (tag === "ncstrike") return `<del>${children}</del>`;
     if (tag === "nccode") return `<code>${children}</code>`;
     if (tag === "nccodeblock") return `<pre><code>${children}</code></pre>`;
@@ -28620,6 +28631,10 @@ function serializeNarrativeHtml(html, format) {
       if (target === "unity") return `<i>${inner}</i>`;
       if (target === "bbcode") return `[i]${inner}[/i]`;
       return `<NCItalic>${inner}</>`;
+    }
+    if (tag === "u") {
+      const [open, close] = getRichTextInlineSyntax(target, "underline");
+      return open + inner + close;
     }
     if (tag === "del") {
       if (target === "markdown") return `~~${inner}~~`;

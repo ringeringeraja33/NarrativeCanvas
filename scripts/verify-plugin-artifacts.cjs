@@ -28,7 +28,7 @@ function readUtf8(relativePath) {
   try {
     const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     if (text.includes("\uFFFD")) fail(`${relativePath} contains replacement characters`);
-    return text;
+    return text.replace(/\r\n/g, "\n");
   } catch (error) {
     fail(`${relativePath} is not valid UTF-8: ${error.message}`);
     return "";

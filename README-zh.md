@@ -4,7 +4,7 @@
 
 English version: [README.md](https://github.com/ringeringeraja33/NarrativeCanvas/blob/main/README.md)
 
-最新正式版本：[1.4.1](https://github.com/ringeringeraja33/NarrativeCanvas/releases/tag/1.4.1) · [发布说明](RELEASE_NOTES.md) · [全部版本](https://github.com/ringeringeraja33/NarrativeCanvas/releases)
+最新正式版本：[1.4.2](https://github.com/ringeringeraja33/NarrativeCanvas/releases/tag/1.4.2) · [发布说明](RELEASE_NOTES.md) · [全部版本](https://github.com/ringeringeraja33/NarrativeCanvas/releases)
 
 Obsidian 社区插件：[Narrative Canvas](https://community.obsidian.md/plugins/narrative-canvas)
 
@@ -62,8 +62,10 @@ Narrative Canvas 是用于复杂叙事写作与设计的节点式工作区。它
 - `正文字体` 控制演示和叙事正文所用字体；`拼写检查` 控制浏览器拼写下划线。
 - `项目备份` 默认关闭。开启 `启用自动备份` 后，可选择每 12 或 24 小时执行，默认保留 20 份。以 `Project/Story.ncanvas` 为例，备份写入 `Project/Backups/Story-<时间戳>.ncanvas.backup`；关闭自动备份时仍可使用立即备份和恢复。
 - `外部项目改动保护` 监视当前 `.ncanvas`。本地无改动时自动载入外部版本；存在未保存内容时暂停自动保存，手动保存会将本地版本写入项目的 `Conflicts` 文件夹。
-- `AI` 区域只需填写 OpenAI 兼容的聊天补全 endpoint、API key 和模型，无需选择服务商预设。
+- `AI` 区域只需填写 OpenAI 兼容的聊天补全 endpoint、API key 和模型，无需选择服务商预设。配置 Gemini 时，填入完整地址 `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`、Google AI Studio API key 和账户支持的模型 ID。模型详情见 [Google 兼容接口指南](https://ai.google.dev/gemini-api/docs/openai)。
 - `上次编辑的项目` 显示 ribbon 按钮下一次打开的项目路径，并提供清除操作。
+
+共享库可以轮流编辑项目，并开启外部项目改动保护以保留冲突副本。多人同时编辑同一画布的讨论见 [Issue #16](https://github.com/ringeringeraja33/NarrativeCanvas/issues/16)。
 
 ribbon 按钮会根据库内项目数量调整行为：存在多个 `.ncanvas` 项目时弹出选择列表（当前项目排在最前）；只有一个时直接打开；一个都没有时按默认名称新建项目。
 

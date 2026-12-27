@@ -21,7 +21,7 @@
           const markdown = [
             "# Heading",
             "",
-            "**Bold** *italic* ~~strike~~ `code` ==highlight==",
+            "**Bold** *italic* ~~strike~~ <u>underline</u> `code` ==highlight==",
             "{color:#ff3366}rose{/color} {highlight:#33aa77}green{/highlight}",
             "[Link](https://example.com)",
             "",
@@ -38,7 +38,9 @@
             assert(`${format}: preserves text color`, rendered.includes("color:#ff3366"), rendered);
             assert(`${format}: preserves highlight color`, rendered.includes("background-color:#33aa77"), rendered);
             assert(`${format}: preserves safe link`, rendered.includes('href="https://example.com"'), rendered);
+            assert(format + ": renders underline", rendered.includes("<u>underline</u>"), rendered);
             const roundtrip = convertNarrativeRichText(converted, format, "markdown");
+            assert(format + ": roundtrip keeps underline", roundtrip.includes("<u>underline</u>"), roundtrip);
             assert(`${format}: roundtrip keeps heading`, roundtrip.includes("# Heading"), roundtrip);
             assert(`${format}: roundtrip keeps bold`, roundtrip.includes("**Bold**"), roundtrip);
           });

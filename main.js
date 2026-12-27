@@ -13273,7 +13273,7 @@ const CANVAS_INDEX_HTML = [
   "    \u003clink rel=\"icon\" type=\"image/png\" sizes=\"32x32\" href=\"./assets/icons/favicon-32x32.png\"\u003e",
   "    \u003clink rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"./assets/icons/apple-touch-icon.png\"\u003e",
   "    \u003clink rel=\"manifest\" href=\"./site.webmanifest\"\u003e",
-  "    \u003clink rel=\"stylesheet\" href=\"./canvas.css?v=1.4.1-34be7a4d\"\u003e",
+  "    \u003clink rel=\"stylesheet\" href=\"./canvas.css?v=1.4.2-7d37a5cf\"\u003e",
   "  \u003c/head\u003e",
   "  \u003cbody\u003e",
   "    \u003cdiv class=\"app-shell\" spellcheck=\"false\"\u003e",
@@ -13704,6 +13704,7 @@ const CANVAS_INDEX_HTML = [
   "          \u003c/select\u003e",
   "          \u003cbutton class=\"expand-format-button\" type=\"button\" data-action=\"expand-editor-format\" data-format=\"bold\" title=\"Bold\" aria-label=\"Bold\"\u003e\u003cb\u003eB\u003c/b\u003e\u003c/button\u003e",
   "          \u003cbutton class=\"expand-format-button\" type=\"button\" data-action=\"expand-editor-format\" data-format=\"italic\" title=\"Italic\" aria-label=\"Italic\"\u003e\u003ci\u003eI\u003c/i\u003e\u003c/button\u003e",
+  "          \u003cbutton class=\"expand-format-button\" type=\"button\" data-action=\"expand-editor-format\" data-format=\"underline\" title=\"Underline\" aria-label=\"Underline\"\u003e\u003cu\u003eU\u003c/u\u003e\u003c/button\u003e",
   "          \u003cbutton class=\"expand-format-button\" type=\"button\" data-action=\"expand-editor-format\" data-format=\"strike\" title=\"Strikethrough\" aria-label=\"Strikethrough\"\u003e\u003cs\u003eS\u003c/s\u003e\u003c/button\u003e",
   "          \u003cbutton class=\"expand-format-button\" type=\"button\" data-action=\"expand-editor-format\" data-format=\"code\" title=\"Inline code\" aria-label=\"Inline code\"\u003e\u003ccode\u003e\u0026lt;/\u0026gt;\u003c/code\u003e\u003c/button\u003e",
   "          \u003cbutton class=\"expand-format-button\" type=\"button\" data-action=\"expand-editor-format\" data-format=\"highlight\" title=\"Highlight\" aria-label=\"Highlight\"\u003e\u003cmark\u003eH\u003c/mark\u003e\u003c/button\u003e",
@@ -13879,7 +13880,7 @@ const CANVAS_INDEX_HTML = [
   "      \u003c/section\u003e",
   "    \u003c/dialog\u003e",
   "",
-  "    \u003cscript src=\"./app.js?v=1.4.1-34be7a4d\"\u003e\u003c/script\u003e",
+  "    \u003cscript src=\"./app.js?v=1.4.2-7d37a5cf\"\u003e\u003c/script\u003e",
   "  \u003c/body\u003e",
   "\u003c/html\u003e",
 ].join("\n");
@@ -15441,6 +15442,7 @@ function installNarrativeCanvasApp() {
       "On choose": "选择时",
       "Selected choice": "选择选项",
       "Choice effect": "选项效果",
+      "Underline": "下划线",
       "Timed choice": "限时选择",
       "Enable timer": "启用倒计时",
       "Seconds": "秒数",
@@ -25201,7 +25203,7 @@ function installNarrativeCanvasApp() {
     if (!toolbar) return;
     toolbar.dataset.richTextFormat = format;
     const labels = {
-      bold: "Bold", italic: "Italic", strike: "Strikethrough", code: "Inline code",
+      bold: "Bold", italic: "Italic", underline: "Underline", strike: "Strikethrough", code: "Inline code",
       highlight: "Highlight", link: "Link", h1: "Heading 1", h2: "Heading 2", h3: "Heading 3",
       quote: "Quote", list: "Bullet list", ordered: "Numbered list", task: "Task list",
       codeblock: "Code block", divider: "Divider"
@@ -25236,7 +25238,7 @@ function installNarrativeCanvasApp() {
     toolbar.querySelectorAll("[data-action='expand-editor-format']").forEach((button) => {
       const action = button.dataset.format;
       const label = t(labels[action] || action);
-      const hint = hints[format]?.[action] || "";
+      const hint = hints[format]?.[action] || (action === "underline" ? getRichTextInlineSyntax(format, action)?.[0] : "");
       button.title = hint ? `${label} · ${hint}` : label;
       button.setAttribute("aria-label", label);
       button.dataset.richTextFormat = format;
@@ -25253,26 +25255,31 @@ function installNarrativeCanvasApp() {
     const safeColor = normalizeRichTextColor(color, action === "highlight" ? "#ffd43b" : "#e6e6e6");
     const syntax = {
       markdown: {
+        underline: ["<u>","</u>"],
         bold: ["**", "**"], italic: ["*", "*"], strike: ["~~", "~~"], code: ["`", "`"],
         highlight: ["==", "=="], textColor: [`{color:${safeColor}}`, "{/color}"],
         highlightColor: [`{highlight:${safeColor}}`, "{/highlight}"]
       },
       html: {
+        underline: ["<u>","</u>"],
         bold: ["<strong>", "</strong>"], italic: ["<em>", "</em>"], strike: ["<s>", "</s>"], code: ["<code>", "</code>"],
         highlight: ["<mark>", "</mark>"], textColor: [`<span style="color:${safeColor}">`, "</span>"],
         highlightColor: [`<mark style="background-color:${safeColor}">`, "</mark>"]
       },
       unity: {
+        underline: ["<u>","</u>"],
         bold: ["<b>", "</b>"], italic: ["<i>", "</i>"], strike: ["<s>", "</s>"], code: ['<style="NCCode">', "</style>"],
         highlight: ["<mark=#ffff0080>", "</mark>"], textColor: [`<color=${safeColor}>`, "</color>"],
         highlightColor: [`<mark=${safeColor}80>`, "</mark>"]
       },
       bbcode: {
+        underline: ["[u]","[/u]"],
         bold: ["[b]", "[/b]"], italic: ["[i]", "[/i]"], strike: ["[s]", "[/s]"], code: ["[code]", "[/code]"],
         highlight: ["[bgcolor=#ffd43b]", "[/bgcolor]"], textColor: [`[color=${safeColor}]`, "[/color]"],
         highlightColor: [`[bgcolor=${safeColor}]`, "[/bgcolor]"]
       },
       unreal: {
+        underline: ["<NCUnderline>","</>"],
         bold: ["<NCBold>", "</>"], italic: ["<NCItalic>", "</>"], strike: ["<NCStrike>", "</>"], code: ["<NCCode>", "</>"],
         highlight: ["<NCHighlight>", "</>"], textColor: [`<NCColor value="${safeColor}">`, "</>"],
         highlightColor: [`<NCHighlight value="${safeColor}">`, "</>"]
@@ -38081,6 +38088,7 @@ function installNarrativeCanvasApp() {
         NCBold: "bold",
         NCItalic: "italic",
         NCStrike: "strikethrough",
+        NCUnderline: "underline",
         NCCode: "inline-code",
         NCCodeBlock: "code-block",
         NCHighlight: "highlight",
@@ -42107,6 +42115,7 @@ function installNarrativeCanvasApp() {
       .replace(/`([^`]+)`/g, "<code>$1</code>")
       .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
       .replace(/(^|[^*])\*([^*]+)\*/g, "$1<em>$2</em>")
+      .replace(/&lt;u&gt;(.+?)&lt;\/u&gt;/gi, "<u>$1</u>")
       .replace(/~~([^~]+)~~/g, "<del>$1</del>")
       .replace(/==([^=]+)==/g, "<mark>$1</mark>")
       .replace(/\{color:(#[0-9a-f]{6})\}(.+?)\{\/color\}/gi, '<span style="color:$1">$2</span>')
@@ -42190,6 +42199,7 @@ function installNarrativeCanvasApp() {
       }
       if (tag === "b" || tag === "strong") return `<strong>${children}</strong>`;
       if (tag === "i" || tag === "em") return `<em>${children}</em>`;
+      if (tag === "u") return "<u>" + children + "</u>";
       if (tag === "s" || tag === "strike" || tag === "del") return `<del>${children}</del>`;
       if (tag === "code") return `<code>${children}</code>`;
       if (tag === "pre") return `<pre>${children}</pre>`;
@@ -42268,6 +42278,7 @@ function installNarrativeCanvasApp() {
     replacePaired(/\[bgcolor=(#[0-9a-f]{6})\]([\s\S]*?)\[\/bgcolor\]/gi, '<mark data-nc-highlight="$1">$2</mark>');
     replacePaired(/\[b\]([\s\S]*?)\[\/b\]/gi, "<strong>$1</strong>");
     replacePaired(/\[i\]([\s\S]*?)\[\/i\]/gi, "<em>$1</em>");
+    replacePaired(/\[u\]([\s\S]*?)\[\/u\]/gi, "<u>$1</u>");
     replacePaired(/\[s\]([\s\S]*?)\[\/s\]/gi, "<del>$1</del>");
     replacePaired(/\[li\]([\s\S]*?)\[\/li\]/gi, "<li>$1</li>");
     replacePaired(/\[ul\]([\s\S]*?)\[\/ul\]/gi, "<ul>$1</ul>");
@@ -42317,6 +42328,7 @@ function installNarrativeCanvasApp() {
       if (tag === "root") return children;
       if (tag === "ncbold") return `<strong>${children}</strong>`;
       if (tag === "ncitalic") return `<em>${children}</em>`;
+      if (tag === "ncunderline") return "<u>" + children + "</u>";
       if (tag === "ncstrike") return `<del>${children}</del>`;
       if (tag === "nccode") return `<code>${children}</code>`;
       if (tag === "nccodeblock") return `<pre><code>${children}</code></pre>`;
@@ -42436,6 +42448,10 @@ function installNarrativeCanvasApp() {
         if (target === "unity") return `<i>${inner}</i>`;
         if (target === "bbcode") return `[i]${inner}[/i]`;
         return `<NCItalic>${inner}</>`;
+      }
+      if (tag === "u") {
+        const [open, close] = getRichTextInlineSyntax(target, "underline");
+        return open + inner + close;
       }
       if (tag === "del") {
         if (target === "markdown") return `~~${inner}~~`;
